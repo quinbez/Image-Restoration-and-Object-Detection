@@ -14,3 +14,19 @@ def generate_motion_psf(size, angle):
     
     # Normalize so it sums to 1 to maintain image brightness
     return kernel / np.sum(kernel)
+
+def apply_wiener_filter(image, psf, balance=0.01):
+    """
+    Applies a mathematically stable Wiener filter to deblur an image.
+    The 'balance' parameter acts as the noise-to-signal ratio to prevent division by zero.
+    """
+    img_float = img_as_float(image)
+    
+    if len(img_float.shape) == 2:
+        deblurred = restoration.wiener(img_float, psf, balance)
+    else:
+        deblurred = np.zeros_like(img_float)
+        for i in range(3):
+            deblurred[:, :, i] = restoration.wiener(img_float[:, :, i], psf, balance)
+            
+    return np.clip(deblurred, 0, 1)
