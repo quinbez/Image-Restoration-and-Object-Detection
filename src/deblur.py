@@ -30,3 +30,28 @@ def apply_wiener_filter(image, psf, balance=0.01):
             deblurred[:, :, i] = restoration.wiener(img_float[:, :, i], psf, balance)
             
     return np.clip(deblurred, 0, 1)
+
+def apply_rl_filter(image, psf, iterations=30):
+    """
+    Applies the iterative Richardson-Lucy algorithm with edge-padding to reduce ringing artifacts.
+    """
+    img_float = img_as_float(image)
+    
+    # Pad the image to handle edge artifacts
+    pad_size = psf.shape[0]
+    
+    if len(img_float.shape) == 2:
+        img_padded = np.pad(img_float, pad_size, mode='reflect')
+        deblurred_padded = restoration.richardson_lucy(img_padded, psf, num_iter=iterations)
+        # Crop back to original size
+        deblurred = deblurred_padded[pad_size:-pad_size, pad_size:-pad_size]
+    else:
+        deblurred = np.zeros_like(img_float)
+        for i in range(3):
+            # Pad each channel
+            channel_padded = np.pad(img_float[:, :, i], pad_size, mode='reflect')
+            deblurred_padded = restoration.richardson_lucy(channel_padded, psf, num_iter=iterations)
+            # Crop each channel back
+            deblurred[:, :, i] = deblurred_padded[pad_size:-pad_size, pad_size:-pad_size]
+            
+    return np.clip(deblurred, 0, 1)
