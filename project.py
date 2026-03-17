@@ -1,7 +1,9 @@
 import os
 import cv2
+import numpy as np
 from src.deblur import generate_motion_psf, apply_wiener_filter, apply_rl_filter
 from src.utils import calculate_metrics, evaluate_filter, plot_results
+from src.detect import run_object_detection
 
 def main():    
     base_dir = "data/gopro_deblur/"
@@ -37,17 +39,46 @@ def main():
     print(f"Wiener Filter: Runtime = {wiener_time:.2f}s | PSNR = {wiener_metrics['psnr']:.2f} | SSIM = {wiener_metrics['ssim']:.4f}")
     print(f"RL Filter:     Runtime = {rl_time:.2f}s | PSNR = {rl_metrics['psnr']:.2f} | SSIM = {rl_metrics['ssim']:.4f}")
     
+    print("\nRunning YOLOv8 Object Detection...")
+
+    images_to_test = {
+        "Ground Truth": sharp_img,
+        "Blurred": blurred_img,
+        "Wiener Restored": (np.clip(wiener_restored, 0, 1) * 255).astype(np.uint8),
+        "RL Restored": (np.clip(rl_restored, 0, 1) * 255).astype(np.uint8)
+    }
+
+    annotated_images = []
+    detection_titles = []
+
+    print("\n--- Detection Analysis ---")
+    for name, img in images_to_test.items():
+        annotated_img, stats = run_object_detection(img)
+        annotated_images.append(annotated_img)
+        
+        count = stats['count']
+        conf = stats['avg_confidence']
+        print(f"{name}: Found {count} objects (Avg Conf: {conf:.2f})")
+        
+        # Create a title with the metrics for the plot
+        detection_titles.append(f"{name}\nObjs: {count} | Conf: {conf:.2f}")
+    
     # Visualize Results
-    images = [sharp_img, blurred_img, wiener_restored, rl_restored]
-    titles = [
+    restoration_images = [sharp_img, blurred_img, wiener_restored, rl_restored]
+    restoration_titles = [
         "Ground Truth (Sharp)",
         "Original Blurred",
         f"Wiener (PSNR: {wiener_metrics['psnr']:.1f}, {wiener_time:.1f}s)",
         f"Richardson-Lucy (PSNR: {rl_metrics['psnr']:.1f}, {rl_time:.1f}s)"
     ]
     
-    print("Launching visualization window...")
-    plot_results(images, titles, figsize=(20, 5))
+    print("\nLaunching visualization windows (Close the first one to see the second)...")
+    
+    # First, plot the restoration results
+    plot_results(restoration_images, restoration_titles, figsize=(20, 5))
+    
+    # Second, plot the YOLOv8 detection results
+    plot_results(annotated_images, detection_titles, figsize=(20, 5))
 
 if __name__ == "__main__":
     main()
