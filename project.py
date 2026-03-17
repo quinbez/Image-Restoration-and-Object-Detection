@@ -1,11 +1,14 @@
 import os
 import cv2
 import numpy as np
+import argparse
+import glob
 from src.deblur import generate_motion_psf, apply_wiener_filter, apply_rl_filter
 from src.utils import calculate_metrics, evaluate_filter, plot_results
 from src.detect import run_object_detection
+from src.preprocess import create_dataset_split, run_automated_pipeline
 
-def main():    
+def run_visualizer():    
     base_dir = "data/gopro_deblur/"
     blur_path = os.path.join(base_dir, "blur/images", "000001.png")
     sharp_path = os.path.join(base_dir, "sharp/images", "000001.png")
@@ -25,13 +28,12 @@ def main():
     psf_angle = 45 
     psf = generate_motion_psf(psf_size, psf_angle)
     
+    print("Applying Filters...")
     # Apply Wiener Filter
-    print("Applying Wiener Filter...")
     wiener_restored, wiener_time = evaluate_filter(apply_wiener_filter, blurred_img, psf, balance=0.01)
     wiener_metrics = calculate_metrics(sharp_img, wiener_restored)
     
     # Apply Richardson-Lucy Filter
-    print("Applying Richardson-Lucy Filter...")
     rl_restored, rl_time = evaluate_filter(apply_rl_filter, blurred_img, psf, iterations=15)
     rl_metrics = calculate_metrics(sharp_img, rl_restored)
     
@@ -80,5 +82,25 @@ def main():
     # Second, plot the YOLOv8 detection results
     plot_results(annotated_images, detection_titles, figsize=(20, 5))
 
+def run_batch_pipeline():
+    """Runs automated dataset splitting and batch evaluation."""
+    print("Starting Automated Batch Pipeline...")
+    processed_path = create_dataset_split(raw_data_dir="data/gopro_deblur", processed_dir="data/processed")
+    run_automated_pipeline(processed_dir=processed_path, num_samples=10)
+
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Image Restoration and Object Detection Pipeline")
+    parser.add_argument(
+        '--mode', 
+        type=str, 
+        choices=['visualize', 'batch'], 
+        required=True,
+        help="'visualize' runs a single image popup. 'batch' runs the automated CSV pipeline."
+    )
+    
+    args = parser.parse_args()
+    
+    if args.mode == 'batch':
+        run_batch_pipeline()
+    elif args.mode == 'visualize':
+        run_visualizer()
