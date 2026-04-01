@@ -1,4 +1,6 @@
 import os
+import json
+from collections import defaultdict
 import glob
 import cv2
 import csv
@@ -19,43 +21,73 @@ def create_dataset_split(raw_data_dir, processed_dir, val_ratio=0.15, test_ratio
 
     print("Initializing train/val/test dataset split...")
     
-    # Grab all sharp and blur images and pair them up
-    sharp_imgs = sorted(glob.glob(os.path.join(raw_data_dir, "sharp/images", "*.*")))
-    blur_imgs = sorted(glob.glob(os.path.join(raw_data_dir, "blur/images", "*.*")))
+    # Load the COCO Annotations
+    ann_file = os.path.join(raw_data_dir, "annotations", "instances_val2017.json")
+    with open(ann_file, 'r') as f:
+        coco_data = json.load(f)
     
-    if not sharp_imgs or not blur_imgs:
-        raise ValueError(f"No images found in {raw_data_dir}. Please check your path.")
-        
-    pairs = list(zip(sharp_imgs, blur_imgs))
+    # Map images to their categories to find the primary category
+    image_categories = defaultdict(list)
+    for ann in coco_data['annotations']:
+        image_categories[ann['image_id']].append(ann['category_id'])
     
-    # Shuffle pairs with a fixed seed for reproducibility
-    random.seed(42)
-    random.shuffle(pairs)
+    # Group images by their most frequent category
+    stratified_groups = defaultdict(list)
     
-    # Calculate split sizes
-    total = len(pairs)
-    test_size = int(total * test_ratio)
-    val_size = int(total * val_ratio)
-    train_size = total - val_size - test_size
+    # Get all valid blurred images
+    blur_dir = os.path.join(raw_data_dir, "val2017_blurred_deterministic")
+    valid_filenames = set(os.listdir(blur_dir))
     
-    splits = {
-        "test": pairs[:test_size],
-        "val": pairs[test_size:test_size + val_size],
-        "train": pairs[test_size + val_size:]
-    }
-    
-    # Copy files to their new train/val/test directories
-    for split_name, split_pairs in splits.items():
-        sharp_dest_dir = os.path.join(processed_dir, split_name, "sharp")
-        blur_dest_dir = os.path.join(processed_dir, split_name, "blur")
-        os.makedirs(sharp_dest_dir, exist_ok=True)
-        os.makedirs(blur_dest_dir, exist_ok=True)
-        
-        for sharp_src, blur_src in split_pairs:
-            shutil.copy(sharp_src, os.path.join(sharp_dest_dir, os.path.basename(sharp_src)))
-            shutil.copy(blur_src, os.path.join(blur_dest_dir, os.path.basename(blur_src)))
+    for img_meta in coco_data['images']:
+        filename = img_meta['file_name']
+        if filename not in valid_filenames:
+            continue 
             
-    print(f"Split complete! Train: {train_size} | Val: {val_size} | Test: {test_size}")
+        img_id = img_meta['id']
+        cats = image_categories.get(img_id, [])
+        
+        if cats:
+            # The primary category is the one that appears the most in the image
+            primary_cat = max(set(cats), key=cats.count)
+        else:
+            primary_cat = 0 
+            
+        stratified_groups[primary_cat].append(filename)
+        
+    # Perform the Split per Category
+    random.seed(42)
+    splits = {"train": [], "val": [], "test": []}
+
+    for cat, filenames in stratified_groups.items():
+        random.shuffle(filenames)
+        total = len(filenames)
+        test_size = int(total * test_ratio)
+        val_size = int(total * val_ratio)
+        
+        splits["test"].extend(filenames[:test_size])
+        splits["val"].extend(filenames[test_size:test_size + val_size])
+        splits["train"].extend(filenames[test_size + val_size:])
+    
+    # Copy the files to their new path
+    print("Copying files into train/val/test folders...")
+    for split_name, filenames in splits.items():
+        sharp_dest = os.path.join(processed_dir, split_name, "sharp")
+        blur_dest = os.path.join(processed_dir, split_name, "blur")
+        os.makedirs(sharp_dest, exist_ok=True)
+        os.makedirs(blur_dest, exist_ok=True)
+        
+        for filename in filenames:
+            sharp_src = os.path.join(raw_data_dir, "val2017", filename)
+            blur_src = os.path.join(raw_data_dir, "val2017_blurred_deterministic", filename)
+            
+            if os.path.exists(sharp_src) and os.path.exists(blur_src):
+                shutil.copy(sharp_src, os.path.join(sharp_dest, filename))
+                shutil.copy(blur_src, os.path.join(blur_dest, filename))
+            else:
+                print(f"Warning: Missing file match for {filename}. Skipping.")
+        
+    print(f"Train: {len(splits['train'])} | Val: {len(splits['val'])} | Test: {len(splits['test'])}")
+    print(f"Dataset Split complete!")
     return processed_dir
 
 def run_automated_pipeline(processed_dir="data/processed", output_csv="pipeline_results.csv", num_samples=10):
@@ -109,3 +141,6 @@ def run_automated_pipeline(processed_dir="data/processed", output_csv="pipeline_
             writer.writerow(row)
             
     print(f"\nPipeline complete! Results saved to {output_csv}")
+    
+if __name__ == "__main__":
+    create_dataset_split("data/coco", "data/processed", val_ratio=0.15, test_ratio=0.15)
