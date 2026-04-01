@@ -8,6 +8,7 @@ from src.deblur import generate_motion_psf, apply_wiener_filter, apply_rl_filter
 from src.utils import calculate_metrics, evaluate_filter, plot_results
 from src.detect import run_object_detection
 from src.preprocess import create_dataset_split, run_automated_pipeline
+from src.visualize_csv import plot_pipeline_metrics
 
 def run_visualizer():    
     test_sharp_dir = "data/processed/test/sharp"
@@ -104,9 +105,9 @@ if __name__ == "__main__":
     parser.add_argument(
         '--mode', 
         type=str, 
-        choices=['setup', 'visualize', 'batch'], 
+        choices=['setup', 'visualize', 'batch', 'report_charts'], 
         required=True,
-        help="''setup' downloads COCO data. visualize' runs a single image popup. 'batch' runs the automated CSV pipeline."
+        help="''setup' downloads COCO data. visualize' runs a single image popup. 'batch' runs the automated CSV pipeline. 'report_charts' generates PNGs."
     )
     
     args = parser.parse_args()
@@ -117,3 +118,6 @@ if __name__ == "__main__":
         run_batch_pipeline()
     elif args.mode == 'visualize':
         run_visualizer()
+    elif args.mode == 'report_charts':
+        print("Generating charts for the final report...")
+        plot_pipeline_metrics()

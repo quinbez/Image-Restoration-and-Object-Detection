@@ -108,7 +108,7 @@ def run_automated_pipeline(processed_dir="data/processed", output_csv="pipeline_
     headers = [
         "Filename", "Best_PSF_Size", "Best_PSF_Angle",
         "Blur_YOLO_Objs", "Blur_Precision", "Blur_Recall",
-        "Wiener_Time(s)", "Wiener_PSNR", "Wiener_SSIM", "Wiener_YOLO_Objs", "Wiener_Precision", "Wiener_Recall"
+        "Wiener_Time(s)", "Wiener_PSNR", "Wiener_SSIM", "Wiener_YOLO_Objs", "Wiener_Precision", "Wiener_Recall",
         "RL_Time(s)", "RL_PSNR", "RL_SSIM", "RL_YOLO_Objs", "RL_Precision", "RL_Recall"
     ]
     
