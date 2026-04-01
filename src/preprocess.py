@@ -177,6 +177,3 @@ def run_automated_pipeline(processed_dir="data/processed", output_csv="pipeline_
             writer.writerow(row)
             
     print(f"\nPipeline complete! Results saved to {output_csv}")
-    
-if __name__ == "__main__":
-    create_dataset_split("data/coco", "data/processed", val_ratio=0.15, test_ratio=0.15)

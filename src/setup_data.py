@@ -60,6 +60,3 @@ def setup_coco_dataset(base_dir="data/coco"):
         print("Annotations already exist. Skipping.")
 
     print(f"\n COCO Dataset setup complete! All files are in {base_dir}")
-
-if __name__ == "__main__":
-    setup_coco_dataset()
