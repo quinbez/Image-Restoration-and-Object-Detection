@@ -3,30 +3,37 @@ import cv2
 import numpy as np
 import argparse
 import glob
+import random
 from src.deblur import generate_motion_psf, apply_wiener_filter, apply_rl_filter
 from src.utils import calculate_metrics, evaluate_filter, plot_results
 from src.detect import run_object_detection
 from src.preprocess import create_dataset_split, run_automated_pipeline
+from src.visualize_csv import plot_pipeline_metrics
 
 def run_visualizer():    
-    base_dir = "data/gopro_deblur/"
-    blur_path = os.path.join(base_dir, "blur/images", "000001.png")
-    sharp_path = os.path.join(base_dir, "sharp/images", "000001.png")
+    test_sharp_dir = "data/processed/test/sharp"
+    test_blur_dir = "data/processed/test/blur"
     
-    if not os.path.exists(blur_path) or not os.path.exists(sharp_path):
-        print(f"Error: Could not find images at {blur_path} or {sharp_path}")
-        print("Please update the 'base_dir' variable to point to a valid scene folder.")
+    if not os.path.exists(test_sharp_dir) or not os.path.exists(test_blur_dir):
+        print("Error: Could not find processed test data. Run '--mode batch' first.")
         return
 
+    sharp_images = glob.glob(os.path.join(test_sharp_dir, "*.jpg"))
+    if not sharp_images:
+        print("Error: No images found in test directory.")
+        return
+    
+    sharp_path = random.choice(sharp_images)
+    filename = os.path.basename(sharp_path)
+    blur_path = os.path.join(test_blur_dir, filename)
+    
     # Load images 
-    print("Loading images...")
+    print(f"Loading images: {filename}...")
     blurred_img = cv2.cvtColor(cv2.imread(blur_path), cv2.COLOR_BGR2RGB)
     sharp_img = cv2.cvtColor(cv2.imread(sharp_path), cv2.COLOR_BGR2RGB)
     
     # Generate Motion Blur PSF
-    psf_size = 30  
-    psf_angle = 45 
-    psf = generate_motion_psf(psf_size, psf_angle)
+    psf = generate_motion_psf(size=15, angle=90)
     
     print("Applying Filters...")
     # Apply Wiener Filter
@@ -85,22 +92,32 @@ def run_visualizer():
 def run_batch_pipeline():
     """Runs automated dataset splitting and batch evaluation."""
     print("Starting Automated Batch Pipeline...")
-    processed_path = create_dataset_split(raw_data_dir="data/gopro_deblur", processed_dir="data/processed")
+    processed_path = create_dataset_split(raw_data_dir="data/coco", processed_dir="data/processed")
     run_automated_pipeline(processed_dir=processed_path, num_samples=10)
 
+def run_setup():
+    """Runs the initial dataset download."""
+    print("Starting Initial Data Setup...")
+    create_dataset_split(base_dir="data/coco")
+    
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Image Restoration and Object Detection Pipeline")
     parser.add_argument(
         '--mode', 
         type=str, 
-        choices=['visualize', 'batch'], 
+        choices=['setup', 'visualize', 'batch', 'report_charts'], 
         required=True,
-        help="'visualize' runs a single image popup. 'batch' runs the automated CSV pipeline."
+        help="''setup' downloads COCO data. visualize' runs a single image popup. 'batch' runs the automated CSV pipeline. 'report_charts' generates PNGs."
     )
     
     args = parser.parse_args()
     
-    if args.mode == 'batch':
+    if args.mode == 'setup':
+        run_setup()
+    elif args.mode == 'batch':
         run_batch_pipeline()
     elif args.mode == 'visualize':
         run_visualizer()
+    elif args.mode == 'report_charts':
+        print("Generating charts for the final report...")
+        plot_pipeline_metrics()
