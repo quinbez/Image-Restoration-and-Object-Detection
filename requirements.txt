@@ -6,3 +6,5 @@ kaggle
 ultralytics
 requests
 tqdm
+pandas
+scipy
