@@ -30,7 +30,7 @@ def setup_coco_dataset(base_dir="data/coco"):
     
     # Download Kaggle COCO Blur Dataset
     print("\n--- Step 1: Downloading COCO Blur Dataset ---")
-    blur_dir = os.path.join(base_dir, "blur")
+    blur_dir = os.path.join(base_dir, "val2017_blurred_deterministic")
     if not os.path.exists(blur_dir):
         os.system(f"kaggle datasets download -d iamravigarg/cocoblur -p {base_dir} --unzip")
         kaggle_extract_dir = os.path.join(base_dir, "cocoblur")
