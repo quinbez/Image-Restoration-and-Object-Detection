@@ -10,6 +10,7 @@ from src.detect import run_object_detection
 from src.preprocess import create_dataset_split, run_automated_pipeline
 from src.setup_data import setup_coco_dataset
 from src.visualize_csv import plot_pipeline_metrics
+from src.stats import run_statistics
 
 def run_visualizer():    
     test_sharp_dir = "data/processed/test/sharp"
@@ -106,9 +107,9 @@ if __name__ == "__main__":
     parser.add_argument(
         '--mode', 
         type=str, 
-        choices=['setup', 'visualize', 'batch', 'report_charts'], 
+        choices=['setup', 'visualize', 'batch', 'report_charts', 'stats'], 
         required=True,
-        help="'setup' downloads COCO data. 'visualize' runs a single image popup. 'batch' runs the automated CSV pipeline. 'report_charts' generates PNGs."
+        help="'setup' downloads COCO data. 'visualize' runs a single image popup. 'batch' runs the automated CSV pipeline. 'report_charts' generates PNGs. 'stats' runs p-value tests."
     )
     
     args = parser.parse_args()
@@ -122,3 +123,5 @@ if __name__ == "__main__":
     elif args.mode == 'report_charts':
         print("Generating charts for the final report...")
         plot_pipeline_metrics()
+    elif args.mode == 'stats':
+        run_statistics()
