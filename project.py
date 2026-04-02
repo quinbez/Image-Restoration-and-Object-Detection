@@ -8,6 +8,7 @@ from src.deblur import generate_motion_psf, apply_wiener_filter, apply_rl_filter
 from src.utils import calculate_metrics, evaluate_filter, plot_results
 from src.detect import run_object_detection
 from src.preprocess import create_dataset_split, run_automated_pipeline
+from src.setup_data import setup_coco_dataset
 from src.visualize_csv import plot_pipeline_metrics
 
 def run_visualizer():    
@@ -98,7 +99,7 @@ def run_batch_pipeline():
 def run_setup():
     """Runs the initial dataset download."""
     print("Starting Initial Data Setup...")
-    create_dataset_split(base_dir="data/coco")
+    setup_coco_dataset(base_dir="data/coco")
     
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Image Restoration and Object Detection Pipeline")
@@ -107,7 +108,7 @@ if __name__ == "__main__":
         type=str, 
         choices=['setup', 'visualize', 'batch', 'report_charts'], 
         required=True,
-        help="''setup' downloads COCO data. visualize' runs a single image popup. 'batch' runs the automated CSV pipeline. 'report_charts' generates PNGs."
+        help="'setup' downloads COCO data. 'visualize' runs a single image popup. 'batch' runs the automated CSV pipeline. 'report_charts' generates PNGs."
     )
     
     args = parser.parse_args()
